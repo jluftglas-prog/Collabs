@@ -1,0 +1,661 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Collabs — FARM Rio</title>
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@300;400;500;600&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --bg:#F7F8FA;--card:#FFFFFF;--card2:#F0F2F5;--border:#E4E7EC;--border2:#CDD2DB;
+  --text:#111827;--muted:#6B7280;--hint:#9CA3AF;
+  --amber:#92610D;--amber-d:#FEF3C7;
+  --teal:#0F766E;--teal-d:#CCFBF1;
+  --coral:#DC2626;--coral-d:#FEE2E2;
+  --purple:#7C3AED;--purple-d:#EDE9FE;
+  --green:#15803D;--green-d:#DCFCE7;
+  --blue:#1D4ED8;--blue-d:#DBEAFE;
+}
+body{background:var(--bg);color:var(--text);font-family:'DM Sans',sans-serif;font-size:13px;display:flex;height:100vh;overflow:hidden;flex-direction:column}
+
+/* SETUP BANNER */
+#setup-banner{background:#1E3A5F;color:#FFF;padding:10px 18px;display:flex;align-items:center;gap:12px;flex-shrink:0;font-size:12px}
+#setup-banner.hidden{display:none}
+#setup-banner input{flex:1;background:rgba(255,255,255,.15);border:1px solid rgba(255,255,255,.3);border-radius:5px;padding:5px 10px;color:#FFF;font-size:12px;font-family:'DM Sans',sans-serif;outline:none;max-width:520px}
+#setup-banner input::placeholder{color:rgba(255,255,255,.5)}
+#setup-banner button{background:#E8B84B;border:none;border-radius:5px;padding:5px 14px;color:#111;font-weight:600;font-size:12px;cursor:pointer;white-space:nowrap}
+.sync-bar{height:2px;background:var(--border);flex-shrink:0;position:relative;overflow:hidden}
+.sync-bar-inner{position:absolute;left:-60%;width:40%;height:100%;background:var(--amber);transition:none;border-radius:99px}
+.sync-bar-inner.syncing{animation:slide 1s infinite linear}
+@keyframes slide{from{left:-50%}to{left:110%}}
+
+/* LAYOUT */
+#app{display:flex;flex:1;overflow:hidden}
+#sidebar{width:210px;flex-shrink:0;background:var(--card);border-right:1px solid var(--border);display:flex;flex-direction:column;overflow-y:auto}
+.logo{padding:16px 14px 12px;border-bottom:1px solid var(--border);display:flex;align-items:center;justify-content:space-between}
+.logo-title{font-size:14px;font-weight:600;color:var(--text)}
+.logo-sub{font-size:10px;color:var(--muted);font-family:'DM Mono',monospace;margin-top:2px}
+.sync-status{font-size:10px;color:var(--hint);display:flex;align-items:center;gap:4px}
+.sync-dot{width:6px;height:6px;border-radius:50%;background:var(--hint);flex-shrink:0}
+.sync-dot.ok{background:var(--green)}
+.sync-dot.err{background:var(--coral)}
+.sync-dot.syncing{background:var(--amber);animation:pulse .8s infinite}
+@keyframes pulse{0%,100%{opacity:1}50%{opacity:.3}}
+.sb-label{padding:14px 14px 6px;font-size:10px;font-weight:500;text-transform:uppercase;letter-spacing:.1em;color:var(--hint)}
+.pipeline{padding:0 8px 10px}
+.pipe-stage{display:flex;align-items:center;justify-content:space-between;padding:7px 8px;border-radius:6px;cursor:pointer;transition:background .12s;margin-bottom:2px}
+.pipe-stage:hover,.pipe-stage.active{background:var(--border)}
+.pipe-left{display:flex;align-items:center;gap:7px;font-size:12px;color:var(--text)}
+.pipe-dot{width:7px;height:7px;border-radius:50%;flex-shrink:0}
+.pipe-count{font-family:'DM Mono',monospace;font-size:10px;color:var(--muted);background:var(--card2);padding:1px 6px;border-radius:99px}
+.pipe-stage.active .pipe-left{font-weight:500}
+.pipe-stage.active .pipe-count{color:var(--amber)}
+.sb-divider{height:1px;background:var(--border);margin:4px 14px}
+.sb-reminders{padding:8px 8px 6px}
+.sb-rem-label{padding:6px 6px 8px;font-size:10px;font-weight:500;text-transform:uppercase;letter-spacing:.1em;color:var(--hint);font-family:'DM Mono',monospace}
+.rem-item{display:flex;align-items:flex-start;gap:6px;padding:5px 4px;border-bottom:1px solid var(--border)}
+.rem-item:last-child{border-bottom:none}
+.rem-item input[type=checkbox]{margin-top:2px;flex-shrink:0;cursor:pointer}
+.rem-text{flex:1;font-size:11px;line-height:1.45;color:var(--text)}
+.rem-text.done{text-decoration:line-through;color:var(--hint)}
+.rem-del{background:none;border:none;color:var(--hint);cursor:pointer;font-size:13px;padding:0;line-height:1;flex-shrink:0}
+.rem-add{display:flex;gap:5px;padding:6px 4px 2px}
+.rem-add input{flex:1;background:var(--bg);border:1px solid var(--border2);border-radius:4px;padding:4px 7px;color:var(--text);font-size:11px;font-family:'DM Sans',sans-serif;outline:none;min-width:0}
+.rem-add button{background:var(--border2);border:none;color:var(--text);border-radius:4px;padding:4px 8px;cursor:pointer;font-size:12px;flex-shrink:0}
+.sb-bottom{margin-top:auto;padding:12px 14px;border-top:1px solid var(--border)}
+.new-btn{width:100%;padding:8px 0;background:#111827;color:#FFF;font-weight:600;font-size:12px;border:none;border-radius:6px;cursor:pointer;font-family:'DM Sans',sans-serif}
+.new-btn:hover{background:#1F2937}
+
+/* MAIN */
+#main{flex:1;display:flex;flex-direction:column;overflow:hidden;min-width:0}
+.topbar{padding:11px 18px;border-bottom:1px solid var(--border);display:flex;align-items:center;gap:10px;flex-shrink:0}
+.page-title{font-size:14px;font-weight:500;flex:1}
+.search-wrap{position:relative}
+.search-wrap input{background:var(--card);border:1px solid var(--border);border-radius:6px;padding:5px 10px 5px 26px;color:var(--text);font-size:12px;font-family:'DM Sans',sans-serif;width:160px;outline:none}
+.search-wrap input::placeholder{color:var(--hint)}
+.search-icon{position:absolute;left:8px;top:50%;transform:translateY(-50%);color:var(--hint);font-size:12px}
+.topbar-btn{background:var(--border);border:none;border-radius:5px;padding:5px 11px;color:var(--text);font-size:12px;cursor:pointer;font-family:'DM Sans',sans-serif;white-space:nowrap}
+.topbar-btn:hover{background:var(--border2)}
+
+/* TABLE */
+#content{flex:1;overflow:auto;padding:0}
+.tbl-wrap{min-width:1100px}
+.tbl-head{display:grid;grid-template-columns:var(--cols);position:sticky;top:0;z-index:10;background:#F7F8FA;border-bottom:2px solid var(--border)}
+.thc{padding:8px 10px;font-size:10px;font-weight:500;text-transform:uppercase;letter-spacing:.08em;color:var(--hint);font-family:'DM Mono',monospace;white-space:nowrap;border-right:1px solid var(--border)}
+.thc:last-child{border-right:none}
+.tbl-row{display:grid;grid-template-columns:var(--cols);border-bottom:1px solid var(--border);transition:background .08s;align-items:stretch}
+.tbl-row:hover{background:#FAFAFA}
+.tbl-row.selected{background:#FFFBF0;outline:1px solid #FDE68A;outline-offset:-1px}
+.tc{border-right:1px solid var(--border);display:flex;align-items:center;min-height:42px;overflow:hidden;position:relative}
+.tc:last-child{border-right:none}
+.ic-view{padding:8px 10px;width:100%;cursor:text;font-size:12px;color:var(--text);line-height:1.4;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ic-view.empty{color:var(--hint)}
+.ic-view.multiline{white-space:normal;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
+.ic-edit-wrap{display:none;position:absolute;inset:0;z-index:20;background:var(--card);box-shadow:0 0 0 2px #FDE68A;border-radius:2px}
+.ic-edit-wrap.active{display:flex;align-items:stretch}
+.ic-edit-wrap textarea,.ic-edit-wrap input,.ic-edit-wrap select{width:100%;border:none;outline:none;background:transparent;font-size:12px;color:var(--text);font-family:'DM Sans',sans-serif;padding:8px 10px;resize:none}
+.ic-edit-wrap textarea{min-height:60px;height:100%}
+.ic-edit-wrap select{cursor:pointer;height:100%}
+.ic-edit-wrap select option{background:var(--card);color:var(--text)}
+.tc-brand{flex-direction:column;align-items:flex-start;justify-content:center;gap:2px}
+.brand-name{font-size:13px;font-weight:500;padding:8px 10px 2px}
+.brand-seg{font-size:11px;color:var(--muted);padding:0 10px 8px}
+.tc-priority{justify-content:center;flex-direction:column;align-items:center;gap:2px;padding:4px 0}
+.prio-num{font-family:'DM Mono',monospace;font-size:12px;font-weight:500;color:var(--muted);line-height:1}
+.prio-btn{background:none;border:none;color:var(--border2);cursor:pointer;font-size:11px;line-height:1;padding:1px 4px;border-radius:3px}
+.prio-btn:hover{color:var(--text);background:var(--border)}
+.s-badge{display:inline-flex;font-size:10px;font-weight:500;padding:3px 8px;border-radius:99px;white-space:nowrap}
+.s-Em\\.contato{background:#EFF6FF;color:#1D4ED8;border:1px solid #BFDBFE}
+.s-Proposta{background:var(--amber-d);color:var(--amber);border:1px solid #FDE68A}
+.s-Negociação{background:var(--purple-d);color:var(--purple);border:1px solid #DDD6FE}
+.s-Em\\.assinatura{background:var(--teal-d);color:var(--teal);border:1px solid #99F6E4}
+.s-Ativo{background:var(--green-d);color:var(--green);border:1px solid #BBF7D0}
+.s-Pausado{background:#F3F4F6;color:var(--muted);border:1px solid var(--border)}
+.doc-pill{font-size:10px;font-weight:500;padding:2px 8px;border-radius:99px;font-family:'DM Mono',monospace;white-space:nowrap}
+.dp-Assinado{background:var(--green-d);color:var(--green)}
+.dp-Em\\.andamento,.dp-Em\\.elaboração{background:var(--blue-d);color:var(--blue)}
+.dp-Em\\.análise\\.interna{background:var(--purple-d);color:var(--purple)}
+.dp-Em\\.análise\\.externa{background:var(--amber-d);color:var(--amber)}
+.dp-Em\\.assinatura{background:var(--teal-d);color:var(--teal)}
+.dp-Pendente{background:#FEF3C7;color:#92400E}
+.dp-Enviado{background:var(--green-d);color:var(--green)}
+.dp-Não\\.enviado,.dp-NA,.dp-N\\/A{background:#F3F4F6;color:var(--muted)}
+.tc-actions{justify-content:center;gap:4px}
+.icon-btn{background:none;border:none;color:var(--hint);cursor:pointer;padding:4px;border-radius:4px;font-size:13px;line-height:1}
+.icon-btn:hover{color:var(--coral);background:var(--coral-d)}
+
+/* DETAIL */
+#detail{width:0;flex-shrink:0;background:var(--card);border-left:1px solid var(--border);overflow:hidden;transition:width .2s ease;display:flex;flex-direction:column}
+#detail.open{width:340px}
+.det-hd{padding:14px 16px 10px;border-bottom:1px solid var(--border);display:flex;align-items:flex-start;justify-content:space-between;flex-shrink:0}
+.det-brand{font-size:15px;font-weight:600;line-height:1.2}
+.det-seg{font-size:11px;color:var(--muted);margin-top:2px}
+.close-btn{background:none;border:none;color:var(--muted);cursor:pointer;font-size:16px;flex-shrink:0}
+.close-btn:hover{color:var(--text)}
+.det-body{flex:1;overflow-y:auto;padding:0 16px 20px}
+.det-sec{padding:12px 0;border-bottom:1px solid var(--border)}
+.det-sec:last-child{border-bottom:none}
+.ds-title{font-size:10px;font-weight:500;text-transform:uppercase;letter-spacing:.1em;color:var(--hint);margin-bottom:8px;font-family:'DM Mono',monospace;display:flex;align-items:center;justify-content:space-between}
+.ds-title button{font-size:10px;background:none;border:none;color:var(--muted);cursor:pointer;font-family:'DM Mono',monospace;text-transform:uppercase}
+.ds-title button:hover{color:var(--text)}
+.det-row{display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;gap:8px}
+.det-label{font-size:11px;color:var(--muted);flex-shrink:0}
+.det-val{font-size:11px;color:var(--text);font-family:'DM Mono',monospace}
+.det-full{font-size:12px;color:var(--text);line-height:1.6}
+.det-full.empty{color:var(--hint);font-style:italic}
+.bt-sec{overflow:hidden;max-height:0;transition:max-height .25s ease}
+.bt-sec.open{max-height:500px}
+.todo-item{display:flex;align-items:flex-start;gap:7px;padding:5px 0;border-bottom:1px solid var(--border)}
+.todo-item:last-child{border-bottom:none}
+.todo-item input{margin-top:2px;flex-shrink:0;cursor:pointer}
+.todo-item label{font-size:12px;color:var(--text);line-height:1.4;flex:1}
+.todo-item.done label{text-decoration:line-through;color:var(--muted)}
+.add-row{display:flex;gap:5px;margin-top:7px}
+.add-row input{flex:1;background:var(--bg);border:1px solid var(--border);border-radius:4px;padding:5px 8px;color:var(--text);font-size:11px;font-family:'DM Sans',sans-serif;outline:none}
+.add-row button{background:var(--border2);border:none;color:var(--text);border-radius:4px;padding:5px 9px;cursor:pointer;font-size:11px;font-family:'DM Sans',sans-serif;white-space:nowrap}
+.fup-entry{display:flex;gap:8px;padding:5px 0;border-bottom:1px solid var(--border)}
+.fup-entry:last-child{border-bottom:none}
+.fup-dot-tl{width:7px;height:7px;border-radius:50%;flex-shrink:0;margin-top:4px}
+.fup-content{flex:1}
+.fup-date{font-size:10px;color:var(--muted);font-family:'DM Mono',monospace}
+.fup-note{font-size:12px;color:var(--text);line-height:1.4;margin-top:1px}
+.det-edit-btn{width:100%;padding:7px;background:var(--border);border:none;color:var(--text);border-radius:5px;cursor:pointer;font-size:12px;font-weight:500;font-family:'DM Sans',sans-serif;margin-top:4px}
+.det-edit-btn:hover{background:var(--border2)}
+
+/* MODAL */
+.modal-overlay{position:fixed;inset:0;background:rgba(0,0,0,.4);z-index:200;display:none;align-items:center;justify-content:center}
+.modal-overlay.open{display:flex}
+.modal{background:var(--card);border:1px solid var(--border2);border-radius:10px;width:min(560px,95vw);max-height:92vh;overflow-y:auto;padding:20px}
+.modal h2{font-size:14px;font-weight:600;margin-bottom:14px}
+.fg{display:grid;gap:11px}
+.fr{display:grid;grid-template-columns:1fr 1fr;gap:9px}
+.fr3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:9px}
+.ff label{display:block;font-size:10px;color:var(--muted);text-transform:uppercase;letter-spacing:.07em;margin-bottom:3px;font-family:'DM Mono',monospace}
+.ff input,.ff select,.ff textarea{width:100%;background:var(--bg);border:1px solid var(--border2);border-radius:5px;padding:6px 9px;color:var(--text);font-size:12px;font-family:'DM Sans',sans-serif;outline:none}
+.ff select{cursor:pointer}
+.ff textarea{height:64px;resize:vertical}
+.ff select option{background:var(--card);color:var(--text)}
+.modal-actions{display:flex;justify-content:flex-end;gap:8px;margin-top:14px}
+.btn-cancel{padding:6px 16px;background:none;border:1px solid var(--border2);border-radius:5px;color:var(--muted);cursor:pointer;font-size:12px;font-family:'DM Sans',sans-serif}
+.btn-save{padding:6px 16px;background:#111827;border:none;border-radius:5px;color:#FFF;font-weight:600;cursor:pointer;font-size:12px;font-family:'DM Sans',sans-serif}
+.btn-save:hover{background:#1F2937}
+.toast{position:fixed;bottom:18px;right:18px;background:#111827;border-radius:6px;padding:8px 14px;font-size:12px;color:#FFF;z-index:300;opacity:0;transform:translateY(4px);transition:all .18s;pointer-events:none}
+.toast.show{opacity:1;transform:none}
+::-webkit-scrollbar{width:4px;height:4px}
+::-webkit-scrollbar-track{background:transparent}
+::-webkit-scrollbar-thumb{background:var(--border2);border-radius:99px}
+</style>
+</head>
+<body>
+
+<!-- SETUP BANNER -->
+<div id="setup-banner">
+  <span style="white-space:nowrap;font-weight:600">🔗 Google Sheets URL:</span>
+  <input type="text" id="api-url-input" placeholder="Cole aqui a URL do Apps Script (https://script.google.com/macros/s/...)">
+  <button onclick="saveApiUrl()">Conectar</button>
+  <button onclick="document.getElementById('setup-banner').classList.add('hidden')" style="background:rgba(255,255,255,.15);color:#FFF;border:1px solid rgba(255,255,255,.3)">Fechar</button>
+</div>
+<div class="sync-bar"><div class="sync-bar-inner" id="sync-bar-inner"></div></div>
+
+<div id="app">
+<aside id="sidebar">
+  <div class="logo">
+    <div>
+      <div class="logo-title">Collabs</div>
+      <div class="logo-sub">FARM Rio · Licensing</div>
+    </div>
+    <div class="sync-status"><div class="sync-dot" id="sync-dot"></div><span id="sync-label">—</span></div>
+  </div>
+  <div class="sb-label">Pipeline</div>
+  <div class="pipeline" id="pipeline-list"></div>
+  <div class="sb-divider"></div>
+  <div class="sb-reminders">
+    <div class="sb-rem-label">Lembretes de FUP</div>
+    <div id="fup-reminders"></div>
+    <div class="rem-add">
+      <input type="text" id="reminder-input" placeholder="Novo lembrete..." onkeydown="if(event.key==='Enter')addReminder()">
+      <button onclick="addReminder()">+</button>
+    </div>
+  </div>
+  <div class="sb-bottom">
+    <button class="new-btn" onclick="openModal()">+ Nova parceria</button>
+  </div>
+</aside>
+
+<main id="main">
+  <div class="topbar">
+    <div class="page-title" id="page-title">Todas as parcerias</div>
+    <div class="search-wrap">
+      <span class="search-icon">⌕</span>
+      <input type="text" placeholder="Buscar..." id="search-input" oninput="renderTable()">
+    </div>
+    <button class="topbar-btn" onclick="syncNow()" title="Sincronizar com Google Sheets">↻ Sync</button>
+    <button class="topbar-btn" onclick="document.getElementById('setup-banner').classList.remove('hidden')" title="Configurações">⚙</button>
+  </div>
+  <div id="content"><div class="tbl-wrap" id="tbl-wrap"></div></div>
+</main>
+
+<aside id="detail">
+  <div class="det-hd">
+    <div><div class="det-brand" id="d-brand">—</div><div class="det-seg" id="d-seg">—</div></div>
+    <button class="close-btn" onclick="closeDetail()">✕</button>
+  </div>
+  <div class="det-body">
+    <div class="det-sec"><div class="ds-title">Status atual</div><div class="det-full" id="d-ctx">—</div></div>
+    <div class="det-sec"><div class="ds-title">Next steps</div><div class="det-full" id="d-nextsteps">—</div></div>
+    <div class="det-sec">
+      <div class="ds-title">Documentos</div>
+      <div class="det-row"><span class="det-label">NDA</span><span id="d-nda"></span></div>
+      <div class="det-row"><span class="det-label">LOI / Term sheet</span><span id="d-loi"></span></div>
+      <div class="det-row"><span class="det-label">Contrato</span><span id="d-contract"></span></div>
+      <div class="det-row"><span class="det-label">Business plan</span><span id="d-bp"></span></div>
+    </div>
+    <div class="det-sec">
+      <div class="ds-title"><span>Business terms</span><button onclick="toggleBT()">▸ Ver</button></div>
+      <div class="bt-sec" id="bt-sec">
+        <div class="det-row"><span class="det-label">Royalty forecast</span><span class="det-val" id="d-royalty">—</span></div>
+        <div class="det-row"><span class="det-label">Fee fixo</span><span class="det-val" id="d-fee">—</span></div>
+        <div class="det-row"><span class="det-label">Taxa royalty</span><span class="det-val" id="d-rate">—</span></div>
+        <div class="det-row"><span class="det-label">Início</span><span class="det-val" id="d-inicio">—</span></div>
+        <div class="det-row"><span class="det-label">Fim</span><span class="det-val" id="d-fim">—</span></div>
+        <div style="margin-top:6px"><div class="det-label" style="margin-bottom:4px;font-size:11px;color:var(--muted)">Termos adicionais</div><div class="det-full" id="d-bterms">—</div></div>
+      </div>
+    </div>
+    <div class="det-sec">
+      <div class="ds-title">To-dos</div>
+      <div id="d-todos"></div>
+      <div class="add-row"><input type="text" id="todo-input" placeholder="Novo to-do..." onkeydown="if(event.key==='Enter')addTodo()"><button onclick="addTodo()">Add</button></div>
+    </div>
+    <div class="det-sec">
+      <div class="ds-title">Timeline de FUPs</div>
+      <div id="d-fups"></div>
+      <div class="add-row" style="flex-wrap:wrap;gap:5px;margin-top:7px">
+        <input type="date" id="fup-date" style="flex:0 0 120px">
+        <input type="text" id="fup-note" placeholder="Nota do FUP..." onkeydown="if(event.key==='Enter')addFup()" style="flex:1;min-width:100px">
+        <button onclick="addFup()">Add</button>
+      </div>
+    </div>
+    <div class="det-sec"><button class="det-edit-btn" onclick="openModal(selectedId)">✎ Editar via formulário</button></div>
+  </div>
+</aside>
+</div>
+
+<!-- MODAL -->
+<div class="modal-overlay" id="modal-overlay" onclick="if(event.target===this)closeModal()">
+  <div class="modal">
+    <h2 id="modal-h2">Nova parceria</h2>
+    <div class="fg">
+      <div class="fr">
+        <div class="ff"><label>Marca *</label><input id="f-brand" type="text"></div>
+        <div class="ff"><label>Segmento</label><input id="f-seg" type="text"></div>
+      </div>
+      <div class="fr">
+        <div class="ff"><label>Status</label>
+          <select id="f-status"><option>Em contato</option><option>Proposta enviada</option><option>Negociação</option><option>Em assinatura</option><option>Ativo</option><option>Pausado</option></select>
+        </div>
+        <div class="ff"><label>Responsável</label><input id="f-resp" type="text"></div>
+      </div>
+      <div class="fr">
+        <div class="ff"><label>Empresa / País</label><input id="f-company" type="text"></div>
+        <div class="ff"><label>Data next step</label><input id="f-next-date" type="date"></div>
+      </div>
+      <div class="ff"><label>Status atual</label><textarea id="f-ctx"></textarea></div>
+      <div class="ff"><label>Next steps</label><textarea id="f-nextsteps"></textarea></div>
+      <div style="font-size:10px;color:var(--hint);font-family:'DM Mono',monospace;text-transform:uppercase;letter-spacing:.08em;padding-top:2px">Documentos</div>
+      <div class="fr3">
+        <div class="ff"><label>NDA</label><select id="f-nda"><option value="">—</option><option>Assinado</option><option>Em andamento</option><option>Em análise interna</option><option>Em análise externa</option><option>Em assinatura</option><option>Pendente</option><option>N/A</option></select></div>
+        <div class="ff"><label>LOI / Term sheet</label><select id="f-loi"><option value="">—</option><option>Assinado</option><option>Em andamento</option><option>Em análise interna</option><option>Em análise externa</option><option>Em assinatura</option><option>Pendente</option><option>N/A</option></select></div>
+        <div class="ff"><label>Contrato</label><select id="f-contract"><option value="">—</option><option>Assinado</option><option>Em andamento</option><option>Em análise interna</option><option>Em análise externa</option><option>Em assinatura</option><option>Pendente</option><option>N/A</option></select></div>
+      </div>
+      <div class="ff"><label>Business plan</label><select id="f-bp"><option value="">—</option><option>Enviado</option><option>Não enviado</option><option>Em elaboração</option></select></div>
+      <div style="font-size:10px;color:var(--hint);font-family:'DM Mono',monospace;text-transform:uppercase;letter-spacing:.08em;padding-top:2px">Business terms</div>
+      <div class="fr">
+        <div class="ff"><label>Royalty forecast (R$)</label><input id="f-royalty" type="number"></div>
+        <div class="ff"><label>Fee fixo (R$)</label><input id="f-fee" type="number"></div>
+      </div>
+      <div class="fr">
+        <div class="ff"><label>Taxa royalty</label><input id="f-rate" type="text"></div>
+        <div class="ff"><label>Início contrato</label><input id="f-inicio" type="date"></div>
+      </div>
+      <div class="fr">
+        <div class="ff"><label>Fim contrato</label><input id="f-fim" type="date"></div>
+        <div class="ff"></div>
+      </div>
+      <div class="ff"><label>Termos adicionais</label><textarea id="f-bterms"></textarea></div>
+    </div>
+    <div class="modal-actions">
+      <button class="btn-cancel" onclick="closeModal()">Cancelar</button>
+      <button class="btn-save" onclick="saveModal()">Salvar</button>
+    </div>
+  </div>
+</div>
+<div class="toast" id="toast"></div>
+
+<script>
+// ── CONFIG ────────────────────────────────────────────────
+let API_URL = localStorage.getItem("collab_api_url") || "https://script.google.com/macros/s/AKfycbyDBDdxSxABMzoNV5Oa0oyY-tu1e269FIPRwzKQ7tTjCF1pqEnInJwkhnKcuvLpbviq/exec";
+function saveApiUrl(){
+  const v=document.getElementById("api-url-input").value.trim();
+  if(!v)return;
+  API_URL=v;localStorage.setItem("collab_api_url",v);
+  document.getElementById("setup-banner").classList.add("hidden");
+  syncNow();
+}
+if(API_URL) document.getElementById("setup-banner").classList.add("hidden");
+
+// ── SYNC ─────────────────────────────────────────────────
+let syncTimer=null;
+function setSyncStatus(s){
+  const dot=document.getElementById("sync-dot");
+  const lbl=document.getElementById("sync-label");
+  const bar=document.getElementById("sync-bar-inner");
+  dot.className="sync-dot"+(s==="ok"?" ok":s==="err"?" err":s==="syncing"?" syncing":"");
+  lbl.textContent=s==="ok"?"Salvo":s==="err"?"Erro":s==="syncing"?"Salvando":"—";
+  bar.className="sync-bar-inner"+(s==="syncing"?" syncing":"");
+}
+
+async function syncNow(){
+  if(!API_URL){setSyncStatus("err");return;}
+  setSyncStatus("syncing");
+  try{
+    const r=await fetch(API_URL+"?action=load");
+    const json=await r.json();
+    if(json.rows&&json.rows.length){
+      data=json.rows.map(d=>({
+        ...d,
+        id:Number(d.id),priority:Number(d.priority)||99,
+        royalty:Number(d.royalty)||0,fee:Number(d.fee)||0,
+        todos:Array.isArray(d.todos)?d.todos:(typeof d.todos==="string"?JSON.parse(d.todos||"[]"):[]),
+        fups:Array.isArray(d.fups)?d.fups:(typeof d.fups==="string"?JSON.parse(d.fups||"[]"):[]),
+      }));
+      nextId=Math.max(...data.map(d=>d.id))+1;
+      save(false);
+    }
+    const r2=await fetch(API_URL+"?action=reminders");
+    const j2=await r2.json();
+    if(j2.rows){reminders=j2.rows;saveRem(false);}
+    setSyncStatus("ok");
+    renderSidebar();renderTable();renderReminders();
+    toast("Sincronizado com Google Sheets");
+  }catch(e){setSyncStatus("err");toast("Erro ao sincronizar: "+e.message);}
+}
+
+async function pushToSheets(){
+  if(!API_URL)return;
+  setSyncStatus("syncing");
+  try{
+    await fetch(API_URL,{method:"POST",body:JSON.stringify({action:"save",data})});
+    setSyncStatus("ok");
+  }catch(e){setSyncStatus("err");}
+}
+async function pushReminders(){
+  if(!API_URL)return;
+  try{await fetch(API_URL,{method:"POST",body:JSON.stringify({action:"saveReminders",data:reminders})});}catch{}
+}
+
+function schedulePush(){
+  clearTimeout(syncTimer);
+  syncTimer=setTimeout(pushToSheets,1500);
+}
+
+// ── DATA ─────────────────────────────────────────────────
+const DOC_OPTS=["","Assinado","Em andamento","Em análise interna","Em análise externa","Em assinatura","Pendente","N/A"];
+const BP_OPTS =["","Enviado","Não enviado","Em elaboração"];
+const ST_OPTS =["Em contato","Proposta enviada","Negociação","Em assinatura","Ativo","Pausado"];
+const PIPE=[
+  {s:"todos",label:"Todas",dot:"#9CA3AF"},
+  {s:"Em assinatura",label:"Em assinatura",dot:"#0F766E"},
+  {s:"Proposta enviada",label:"Proposta enviada",dot:"#92610D"},
+  {s:"Negociação",label:"Negociação",dot:"#7C3AED"},
+  {s:"Ativo",label:"Ativo",dot:"#15803D"},
+];
+const ST_CLS={"Em contato":"s-Em.contato","Proposta enviada":"s-Proposta","Negociação":"s-Negociação","Em assinatura":"s-Em.assinatura","Ativo":"s-Ativo","Pausado":"s-Pausado"};
+function docCls(v){return v?"dp-"+v.replace(/ /g,".").replace(/\//g,"\\/"):"";}
+
+const COLS=[
+  {k:"priority",label:"#",        w:"52px",  type:"priority"},
+  {k:"brand",   label:"Marca",    w:"170px", type:"brand"},
+  {k:"status",  label:"Status",   w:"130px", type:"select",opts:ST_OPTS},
+  {k:"ctx",     label:"Status atual",w:"185px",type:"textarea"},
+  {k:"nextsteps",label:"Next steps",w:"185px",type:"textarea"},
+  {k:"nda",     label:"NDA",      w:"112px", type:"select",opts:DOC_OPTS},
+  {k:"loi",     label:"LOI / Term sh.",w:"112px",type:"select",opts:DOC_OPTS},
+  {k:"contract",label:"Contrato", w:"112px", type:"select",opts:DOC_OPTS},
+  {k:"bp",      label:"Biz plan", w:"100px", type:"select",opts:BP_OPTS},
+  {k:"fup",     label:"Último FUP",w:"95px", type:"readonly"},
+  {k:"actions", label:"",         w:"46px",  type:"actions"},
+];
+const COL_TPL=COLS.map(c=>c.w).join(" ");
+
+let data=JSON.parse(localStorage.getItem("collab_v3")||"null")||[
+  {id:1,priority:1,brand:"Est. Primeira de Mangueira",seg:"RTW",status:"Em assinatura",resp:"Melissa Julie",company:"Brasil",rate:"10%",royalty:0,fee:200000,inicio:"2025-07-01",fim:"2026-06-30",nextDate:"2025-06-05",nda:"Assinado",loi:"Assinado",contract:"Assinado",bp:"Enviado",ctx:"Contrato assinado. Dev de coleção em andamento.",nextsteps:"Resolver fotos. Acompanhar dev criativo.",bterms:"R$100k fee fixo + R$100k give back.",todos:[{t:"Fazer FUP quinta",done:false},{t:"Resolver problema das fotos",done:false}],fups:[{date:"2025-05-08",note:"Reunião introdutória."},{date:"2025-06-01",note:"Contrato enviado."}]},
+  {id:2,priority:2,brand:"Samsonite",seg:"Suitcase",status:"Proposta enviada",resp:"Purple Agency",company:"EUA + Brasil",rate:"10%",royalty:281138,fee:0,inicio:"",fim:"",nextDate:"2025-07-15",nda:"",loi:"",contract:"",bp:"Enviado",ctx:"Proposta Holiday 2027 enviada via Purple Agency.",nextsteps:"Follow up semana que vem.",bterms:"C1: $281k · C2: $580k.",todos:[{t:"Follow up semana que vem",done:false}],fups:[{date:"2025-06-10",note:"Proposta enviada."}]},
+  {id:3,priority:3,brand:"Aigle",seg:"Outdoor / RTW",status:"Em contato",resp:"",company:"França",rate:"",royalty:0,fee:0,inicio:"",fim:"",nextDate:"",nda:"",loi:"",contract:"",bp:"",ctx:"",nextsteps:"",bterms:"",todos:[],fups:[]},
+  {id:4,priority:4,brand:"Rimowa",seg:"Suitcase",status:"Em contato",resp:"",company:"Alemanha",rate:"",royalty:0,fee:0,inicio:"",fim:"",nextDate:"",nda:"",loi:"",contract:"",bp:"Não enviado",ctx:"Prospectada LinkedIn abr/26.",nextsteps:"Novo contato LinkedIn.",bterms:"",todos:[{t:"Novo contato LinkedIn",done:false}],fups:[{date:"2026-04-10",note:"Primeiro contato."}]},
+  {id:5,priority:5,brand:"Floyd",seg:"Lifestyle",status:"Em contato",resp:"",company:"EUA",rate:"",royalty:0,fee:0,inicio:"",fim:"",nextDate:"",nda:"",loi:"",contract:"",bp:"",ctx:"Email jan/26. Sem retorno.",nextsteps:"",bterms:"",todos:[],fups:[{date:"2026-01-15",note:"Email enviado."}]},
+  {id:6,priority:6,brand:"Away",seg:"Suitcase",status:"Em contato",resp:"",company:"EUA",rate:"",royalty:0,fee:0,inicio:"",fim:"",nextDate:"",nda:"",loi:"",contract:"",bp:"",ctx:"Contato jun/26.",nextsteps:"Follow up Away.",bterms:"",todos:[{t:"Follow up Away",done:false}],fups:[{date:"2026-06-01",note:"Primeiro contato."}]},
+];
+let nextId=Math.max(...data.map(d=>d.id))+1;
+let selectedId=null,filterStatus="todos";
+
+function save(push=true){localStorage.setItem("collab_v3",JSON.stringify(data));if(push)schedulePush();}
+function fmt(n){return n?"R$ "+Number(n).toLocaleString("pt-BR"):"—";}
+function fmtD(s){if(!s)return "—";const[y,m,d]=s.split("-");return d+"/"+m+"/"+y;}
+function docPill(v){
+  if(!v)return '<span style="color:var(--hint);font-size:11px">—</span>';
+  return `<span class="doc-pill ${docCls(v)}">${v}</span>`;
+}
+
+// ── SIDEBAR ───────────────────────────────────────────────
+function renderSidebar(){
+  document.getElementById("pipeline-list").innerHTML=PIPE.map(p=>{
+    const cnt=p.s==="todos"?data.length:data.filter(d=>d.status===p.s).length;
+    return `<div class="pipe-stage${filterStatus===p.s?" active":""}" onclick="setFilter('${p.s}')">
+      <div class="pipe-left"><span class="pipe-dot" style="background:${p.dot}"></span>${p.label}</div>
+      <span class="pipe-count">${cnt}</span>
+    </div>`;
+  }).join("");
+}
+
+// ── TABLE ────────────────────────────────────────────────
+function getFiltered(){
+  const q=document.getElementById("search-input").value.toLowerCase();
+  return data.filter(d=>(filterStatus==="todos"||d.status===filterStatus)&&(!q||d.brand.toLowerCase().includes(q)||(d.seg||"").toLowerCase().includes(q)));
+}
+
+function renderTable(){
+  const wrap=document.getElementById("tbl-wrap");
+  const rows=getFiltered().slice().sort((a,b)=>(a.priority||99)-(b.priority||99));
+  if(!rows.length){wrap.innerHTML='<div style="padding:50px 20px;text-align:center;color:var(--hint)">Nenhuma parceria encontrada.</div>';return;}
+  const head=`<div class="tbl-head" style="--cols:${COL_TPL}">${COLS.map(c=>`<div class="thc">${c.label}</div>`).join("")}</div>`;
+  const body=rows.map((d,vi)=>{
+    const lastFup=d.fups&&d.fups.length?d.fups[d.fups.length-1]:null;
+    const isFirst=vi===0,isLast=vi===rows.length-1;
+    const cells=COLS.map(col=>{
+      if(col.type==="priority"){
+        return `<div class="tc tc-priority">
+          <button class="prio-btn" onclick="movePriority(${d.id},-1)"${isFirst?' disabled style="opacity:.25"':''}>▲</button>
+          <span class="prio-num">${d.priority||"—"}</span>
+          <button class="prio-btn" onclick="movePriority(${d.id},1)"${isLast?' disabled style="opacity:.25"':''}>▼</button>
+        </div>`;
+      }
+      if(col.type==="brand"){
+        return `<div class="tc tc-brand" onclick="selectDeal(${d.id})"><div class="brand-name">${d.brand}</div><div class="brand-seg">${d.seg||""}</div></div>`;
+      }
+      if(col.type==="actions"){
+        return `<div class="tc tc-actions"><button class="icon-btn" onclick="deleteDeal(${d.id})" title="Excluir">⌫</button></div>`;
+      }
+      if(col.type==="readonly"){
+        const v=lastFup?fmtD(lastFup.date):"—";
+        return `<div class="tc" onclick="selectDeal(${d.id})"><div class="ic-view${v==="—"?" empty":""}" style="font-family:'DM Mono',monospace;font-size:11px">${v}</div></div>`;
+      }
+      if(col.type==="select"){
+        const v=d[col.k]||"";
+        const display=col.k==="status"?(v?`<span class="s-badge ${ST_CLS[v]||""}">${v}</span>`:'<span style="color:var(--hint);font-size:11px">—</span>'):docPill(v);
+        return `<div class="tc" id="tc-${d.id}-${col.k}">
+          <div class="ic-view" onclick="startEdit(${d.id},'${col.k}','select')">${display}</div>
+          <div class="ic-edit-wrap" id="ed-${d.id}-${col.k}">
+            <select onchange="commitEdit(${d.id},'${col.k}',this.value)" onblur="cancelEdit(${d.id},'${col.k}')">
+              ${col.opts.map(o=>`<option value="${o}"${o===v?" selected":""}>${o||"—"}</option>`).join("")}
+            </select>
+          </div>
+        </div>`;
+      }
+      if(col.type==="textarea"){
+        const v=d[col.k]||"";
+        return `<div class="tc" id="tc-${d.id}-${col.k}">
+          <div class="ic-view multiline${!v?" empty":""}" ondblclick="event.stopPropagation();startEdit(${d.id},'${col.k}','textarea')" onclick="event.stopPropagation();selectDeal(${d.id})">${v||"—"}</div>
+          <div class="ic-edit-wrap" id="ed-${d.id}-${col.k}" onclick="event.stopPropagation()">
+            <textarea onblur="commitEdit(${d.id},'${col.k}',this.value)" onkeydown="if(event.key==='Escape')cancelEdit(${d.id},'${col.k}')">${v}</textarea>
+          </div>
+        </div>`;
+      }
+      return `<div class="tc"></div>`;
+    }).join("");
+    return `<div class="tbl-row${selectedId===d.id?" selected":""}" style="--cols:${COL_TPL}">${cells}</div>`;
+  }).join("");
+  wrap.innerHTML=head+`<div class="tbl-body">${body}</div>`;
+}
+
+// ── INLINE EDIT ──────────────────────────────────────────
+function startEdit(id,key){
+  const edWrap=document.getElementById(`ed-${id}-${key}`);
+  if(!edWrap)return;
+  edWrap.classList.add("active");
+  const el=edWrap.querySelector("select,textarea,input");
+  if(el){el.focus();if(el.tagName==="SELECT")el.click();}
+}
+function cancelEdit(id,key){const w=document.getElementById(`ed-${id}-${key}`);if(w)w.classList.remove("active");}
+function commitEdit(id,key,val){
+  const d=data.find(x=>x.id===id);if(!d)return;
+  d[key]=val;save();cancelEdit(id,key);renderTable();renderSidebar();
+  if(selectedId===id)selectDeal(id);toast("Salvo");
+}
+function movePriority(id,dir){
+  const sorted=data.slice().sort((a,b)=>(a.priority||99)-(b.priority||99));
+  const idx=sorted.findIndex(x=>x.id===id);
+  const si=idx+dir;
+  if(si<0||si>=sorted.length)return;
+  const pa=sorted[idx].priority||idx+1;
+  const pb=sorted[si].priority||si+1;
+  sorted[idx].priority=pb;sorted[si].priority=pa;
+  sorted.sort((a,b)=>(a.priority||99)-(b.priority||99));
+  sorted.forEach((d,i)=>d.priority=i+1);
+  save();renderTable();
+}
+
+// ── DETAIL ───────────────────────────────────────────────
+function selectDeal(id){
+  selectedId=id;const d=data.find(x=>x.id===id);if(!d)return;
+  document.getElementById("detail").classList.add("open");
+  document.getElementById("d-brand").textContent=d.brand;
+  document.getElementById("d-seg").textContent=[d.seg,d.company,d.resp].filter(Boolean).join(" · ");
+  const setF=(el,v)=>{const e=document.getElementById(el);e.textContent=v||"Não preenchido.";e.className="det-full"+(v?"":" empty");};
+  setF("d-ctx",d.ctx);setF("d-nextsteps",d.nextsteps);
+  document.getElementById("d-nda").innerHTML=docPill(d.nda);
+  document.getElementById("d-loi").innerHTML=docPill(d.loi);
+  document.getElementById("d-contract").innerHTML=docPill(d.contract);
+  document.getElementById("d-bp").innerHTML=docPill(d.bp);
+  document.getElementById("d-royalty").textContent=fmt(d.royalty);
+  document.getElementById("d-fee").textContent=fmt(d.fee);
+  document.getElementById("d-rate").textContent=d.rate||"—";
+  document.getElementById("d-inicio").textContent=fmtD(d.inicio);
+  document.getElementById("d-fim").textContent=fmtD(d.fim);
+  document.getElementById("d-bterms").textContent=d.bterms||"—";
+  renderTodos(d);renderFups(d);renderTable();
+}
+let btOpen=false;
+function toggleBT(){btOpen=!btOpen;document.getElementById("bt-sec").classList.toggle("open",btOpen);document.querySelector(".ds-title button").textContent=btOpen?"▾ Ocultar":"▸ Ver";}
+function renderTodos(d){
+  document.getElementById("d-todos").innerHTML=(d.todos||[]).map((t,i)=>`
+    <div class="todo-item${t.done?" done":""}">
+      <input type="checkbox" ${t.done?"checked":""} onchange="toggleTodo(${d.id},${i},this.checked)">
+      <label>${t.t}</label>
+    </div>`).join("")||'<div style="font-size:11px;color:var(--hint)">Nenhum to-do.</div>';
+}
+function toggleTodo(id,i,v){const d=data.find(x=>x.id===id);if(d){d.todos[i].done=v;save();renderTodos(d);}}
+function addTodo(){
+  const inp=document.getElementById("todo-input"),t=inp.value.trim();if(!t||!selectedId)return;
+  const d=data.find(x=>x.id===selectedId);if(!d)return;
+  d.todos.push({t,done:false});save();inp.value="";renderTodos(d);toast("To-do adicionado");
+}
+function renderFups(d){
+  const fups=(d.fups||[]).slice().sort((a,b)=>a.date.localeCompare(b.date));
+  document.getElementById("d-fups").innerHTML=fups.map((f,i)=>`
+    <div class="fup-entry">
+      <div class="fup-dot-tl" style="background:${i===fups.length-1?"#92610D":"#15803D"}"></div>
+      <div class="fup-content"><div class="fup-date">${fmtD(f.date)}</div><div class="fup-note">${f.note}</div></div>
+    </div>`).join("")||'<div style="font-size:11px;color:var(--hint)">Nenhum FUP.</div>';
+}
+function addFup(){
+  const date=document.getElementById("fup-date").value,note=document.getElementById("fup-note").value.trim();
+  if(!note||!selectedId)return;
+  const d=data.find(x=>x.id===selectedId);if(!d)return;
+  if(!d.fups)d.fups=[];
+  d.fups.push({date:date||new Date().toISOString().split("T")[0],note});
+  save();document.getElementById("fup-date").value="";document.getElementById("fup-note").value="";
+  renderFups(d);renderTable();toast("FUP adicionado");
+}
+function closeDetail(){selectedId=null;document.getElementById("detail").classList.remove("open");renderTable();}
+
+// ── MODAL ────────────────────────────────────────────────
+function openModal(id){
+  const ov=document.getElementById("modal-overlay");ov.classList.add("open");
+  const flds=["f-brand","f-seg","f-resp","f-company","f-rate","f-ctx","f-nextsteps","f-bterms"];
+  if(id){
+    const d=data.find(x=>x.id===id);
+    document.getElementById("modal-h2").textContent="Editar: "+d.brand;
+    flds.forEach(f=>document.getElementById(f).value=d[f.slice(2)]||"");
+    ["f-royalty","f-fee"].forEach(f=>document.getElementById(f).value=d[f.slice(2)]||"");
+    document.getElementById("f-inicio").value=d.inicio||"";document.getElementById("f-fim").value=d.fim||"";document.getElementById("f-next-date").value=d.nextDate||"";
+    ["f-nda","f-loi","f-contract","f-bp","f-status"].forEach(f=>document.getElementById(f).value=d[f.slice(2)]||"");
+    document.getElementById("f-status").value=d.status;ov.dataset.editId=id;
+  } else {
+    document.getElementById("modal-h2").textContent="Nova parceria";
+    flds.forEach(f=>document.getElementById(f).value="");
+    ["f-royalty","f-fee","f-inicio","f-fim","f-next-date"].forEach(f=>document.getElementById(f).value="");
+    ["f-nda","f-loi","f-contract","f-bp"].forEach(f=>document.getElementById(f).value="");
+    document.getElementById("f-status").value="Em contato";delete ov.dataset.editId;
+  }
+}
+function closeModal(){document.getElementById("modal-overlay").classList.remove("open");}
+function saveModal(){
+  const brand=document.getElementById("f-brand").value.trim();if(!brand){alert("Informe o nome da marca.");return;}
+  const ov=document.getElementById("modal-overlay"),editId=ov.dataset.editId?+ov.dataset.editId:null;
+  const obj={brand,seg:document.getElementById("f-seg").value,status:document.getElementById("f-status").value,resp:document.getElementById("f-resp").value,company:document.getElementById("f-company").value,rate:document.getElementById("f-rate").value,royalty:+document.getElementById("f-royalty").value||0,fee:+document.getElementById("f-fee").value||0,inicio:document.getElementById("f-inicio").value,fim:document.getElementById("f-fim").value,nextDate:document.getElementById("f-next-date").value,ctx:document.getElementById("f-ctx").value,nextsteps:document.getElementById("f-nextsteps").value,nda:document.getElementById("f-nda").value,loi:document.getElementById("f-loi").value,contract:document.getElementById("f-contract").value,bp:document.getElementById("f-bp").value,bterms:document.getElementById("f-bterms").value};
+  if(editId){const i=data.findIndex(x=>x.id===editId);data[i]={...data[i],...obj};if(selectedId===editId)selectDeal(editId);}
+  else data.push({id:nextId++,priority:data.length+1,...obj,todos:[],fups:[]});
+  save();closeModal();renderSidebar();renderTable();toast(editId?"Atualizado":"Adicionado");
+}
+function deleteDeal(id){
+  if(!confirm("Excluir esta parceria?"))return;
+  data=data.filter(x=>x.id!==id);if(selectedId===id)closeDetail();
+  save();renderSidebar();renderTable();toast("Removido");
+}
+function setFilter(f){filterStatus=f;document.getElementById("page-title").textContent=f==="todos"?"Todas as parcerias":f;renderSidebar();renderTable();}
+function toast(msg){const el=document.getElementById("toast");el.textContent=msg;el.classList.add("show");setTimeout(()=>el.classList.remove("show"),1800);}
+
+// ── REMINDERS ────────────────────────────────────────────
+let reminders=JSON.parse(localStorage.getItem("collab_rem")||"[]");
+function saveRem(push=true){localStorage.setItem("collab_rem",JSON.stringify(reminders));if(push)pushReminders();}
+function renderReminders(){
+  const el=document.getElementById("fup-reminders");
+  el.innerHTML=reminders.length?reminders.map((r,i)=>`
+    <div class="rem-item">
+      <input type="checkbox" ${r.done?"checked":""} onchange="toggleRem(${i},this.checked)">
+      <span class="rem-text${r.done?" done":""}">${r.text}</span>
+      <button class="rem-del" onclick="delRem(${i})">×</button>
+    </div>`).join(""):'<div style="font-size:11px;color:var(--hint);padding:2px 4px 4px;font-style:italic">Nenhum lembrete.</div>';
+}
+function addReminder(){const inp=document.getElementById("reminder-input"),t=inp.value.trim();if(!t)return;reminders.unshift({text:t,done:false});saveRem();inp.value="";renderReminders();}
+function toggleRem(i,v){reminders[i].done=v;saveRem();renderReminders();}
+function delRem(i){reminders.splice(i,1);saveRem();renderReminders();}
+
+// ── INIT ─────────────────────────────────────────────────
+renderSidebar();renderTable();renderReminders();
+document.getElementById("fup-date").value=new Date().toISOString().split("T")[0];
+if(API_URL){document.getElementById("api-url-input").value=API_URL;syncNow();}
+</script>
+</body>
+</html>
